@@ -71,6 +71,7 @@ void setupNicheGraphics()
     // Note: button is attached further down
     Drivers::LatchingBacklight *backlight = Drivers::LatchingBacklight::getInstance();
     backlight->setPin(PIN_EINK_EN);
+    backlight->latch(); // Power up lit like BaseUI; the brightness knob dims the light in hardware
 
     // Pick applets
     // Note: order of applets determines priority of "auto-show" feature
