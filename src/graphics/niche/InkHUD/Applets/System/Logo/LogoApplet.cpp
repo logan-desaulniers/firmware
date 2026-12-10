@@ -62,7 +62,7 @@ void InkHUD::LogoApplet::onRender(bool full)
 
 #ifdef INKHUD_CUSTOM_PICTURE
     if (showPicture && !inverted) {
-        drawPicture(*this, 0, 0, width(), height());
+        drawPicture(*this, 0, 0, width(), height(), pictureMinutesOfDay());
         return;
     }
 #endif
