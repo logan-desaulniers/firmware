@@ -43,6 +43,7 @@ class MenuApplet : public SystemApplet, public concurrency::OSThread
 
   protected:
     Drivers::LatchingBacklight *backlight = nullptr; // Convenient access to the backlight singleton
+    Persistence::Settings settingsAtOpen;            // Compared on close, to save menu changes right away
 
     int32_t runOnce() override;
 
