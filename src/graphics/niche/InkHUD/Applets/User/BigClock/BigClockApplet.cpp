@@ -135,6 +135,11 @@ void segment(GFX &gfx, int16_t x, int16_t y, int16_t length, int16_t thick, bool
 
 } // namespace
 
+void InkHUD::fillConvexPolygon(GFX &gfx, const int16_t (*pts)[2], uint8_t n)
+{
+    fillConvex(gfx, pts, n);
+}
+
 void InkHUD::drawBigDigits(GFX &gfx, int16_t left, int16_t top, uint16_t boxW, uint16_t boxH, const char *hhmm)
 {
     // Segment bits: a(top) b(top right) c(bottom right) d(bottom) e(bottom left) f(top left) g(middle)

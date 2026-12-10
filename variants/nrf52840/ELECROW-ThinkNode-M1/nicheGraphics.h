@@ -11,6 +11,7 @@
 
 // Applets
 #include "graphics/niche/InkHUD/Applets/User/AllMessage/AllMessageApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/BigClock/AnalogClockApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/BigClock/BigClockApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/DM/DMApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/FavoritesMap/FavoritesMapApplet.h"
@@ -87,6 +88,7 @@ void setupNicheGraphics()
     inkhud->addApplet("Favorites Map", new InkHUD::FavoritesMapApplet, false, false); // -
     inkhud->addApplet("Picture", new InkHUD::PictureApplet, true);                    // Activated
     inkhud->addApplet("Big Clock", new InkHUD::BigClockApplet, true);                 // Activated
+    inkhud->addApplet("Analog Clock", new InkHUD::AnalogClockApplet, true);           // Activated
 
     // Start running InkHUD
     inkhud->begin();

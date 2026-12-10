@@ -32,6 +32,9 @@ class BigClockApplet : public Applet, public concurrency::OSThread
 // except '-', which draws the middle segment.
 void drawBigDigits(GFX &gfx, int16_t left, int16_t top, uint16_t boxW, uint16_t boxH, const char *hhmm);
 
+// Fill a convex polygon, given its corners in order (either winding)
+void fillConvexPolygon(GFX &gfx, const int16_t (*pts)[2], uint8_t n);
+
 } // namespace NicheGraphics::InkHUD
 
 #endif
