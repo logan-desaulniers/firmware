@@ -68,7 +68,6 @@ void setupNicheGraphics()
     inkhud->persistence->settings.optionalFeatures.batteryIcon = true; // Device definitely has a battery
 
     // Setup backlight controller
-    // Note: button is attached further down
     Drivers::LatchingBacklight *backlight = Drivers::LatchingBacklight::getInstance();
     backlight->setPin(PIN_EINK_EN);
     backlight->latch(); // Power up lit like BaseUI; the brightness knob dims the light in hardware
@@ -105,17 +104,17 @@ void setupNicheGraphics()
 
     // #1: Aux Button
     // Labeled "Function Button" by manual
-    // Todo: additional features
+    // Previous page, or up in menus. The frontlight stays on; the top dial sets its brightness in hardware.
     buttons->setWiring(1, PIN_BUTTON1);
-    buttons->setTiming(1, 50, 500); // 500ms before latch
-    buttons->setHandlerDown(1, [backlight]() { backlight->peek(); });
-    buttons->setHandlerLongPress(1, [backlight]() {
-        backlight->latch();
-        playBoop();
-    });
-    buttons->setHandlerShortPress(1, [backlight]() {
-        backlight->off();
-        playChirp();
+    buttons->setTiming(1, 50, 500);
+    buttons->setHandlerShortPress(1, [inkhud]() {
+        for (const InkHUD::SystemApplet *sa : inkhud->systemApplets) {
+            if (sa->handleInput) {
+                inkhud->touchNavUp();
+                return;
+            }
+        }
+        inkhud->prevApplet();
     });
 
     // Begin handling button events
