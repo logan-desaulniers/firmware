@@ -34,13 +34,19 @@ CompassState readState()
     if (localPosition.ground_speed >= MIN_SPEED_KMH && localPosition.ground_track > 0)
         s.heading = (localPosition.ground_track / 100000) % 360;
 
-    const double lat = ourNode->position.latitude_i * 1e-7, lon = ourNode->position.longitude_i * 1e-7;
+    meshtastic_PositionLite pos;
+    if (!nodeDB->copyNodePosition(ourNode->num, pos))
+        return s;
+    const double lat = pos.latitude_i * 1e-7, lon = pos.longitude_i * 1e-7;
     float best = INFINITY;
     for (size_t i = 0; i < nodeDB->getNumMeshNodes(); i++) {
         meshtastic_NodeInfoLite *node = nodeDB->getMeshNodeByIndex(i);
         if (!node || node->num == nodeDB->getNodeNum() || !nodeInfoLiteIsFavorite(node) || !nodeDB->hasValidPosition(node))
             continue;
-        const double nLat = node->position.latitude_i * 1e-7, nLon = node->position.longitude_i * 1e-7;
+        meshtastic_PositionLite nPos;
+        if (!nodeDB->copyNodePosition(node->num, nPos))
+            continue;
+        const double nLat = nPos.latitude_i * 1e-7, nLon = nPos.longitude_i * 1e-7;
         const float d = GeoCoord::latLongToMeter(lat, lon, nLat, nLon);
         if (d < best) {
             best = d;

@@ -146,31 +146,48 @@ void drawGull(const EggCanvas &c, float x, float y)
 
 void drawFish(const EggCanvas &c, float x)
 {
-    // Mid-leap, with a dotted arc back to its splash
-    c.clear(x - 28, 169, x + 10, 190);
-    for (int16_t y = c.sy(170); y <= c.sy(178); y++)
-        for (int16_t sx = c.sx(x - 7); sx <= c.sx(x + 7); sx++) {
-            const float ex = ((sx - c.left) * 200.0f / c.w - x) / 7, ey = ((y - c.top) * 200.0f / c.h - 174) / 3.6f;
-            if (ex * ex + ey * ey <= 1)
+    // Mid-leap, drawn like the back ridges: an outline filled with horizontal hatching, over ripple lines
+    c.clear(x - 26, 169, x + 12, 190);
+    for (int16_t y = c.sy(169); y <= c.sy(181); y++) {
+        const float py = (y - c.top) * 200.0f / c.h;
+        for (int16_t sx = c.sx(x - 16); sx <= c.sx(x + 10); sx++) {
+            const float px = (sx - c.left) * 200.0f / c.w;
+            const float ex = (px - x) / 9, ey = (py - 175) / 4.6f;
+            const bool body = ex * ex + ey * ey <= 1;
+            const bool tail = px >= x - 15 && px <= x - 7 && fabsf(py - 175) <= (x - 7 - px) * 0.8f;
+            if (!body && !tail)
+                continue;
+            // Edge pixels and every second row are ink; the eye stays white
+            const float ex2 = (px - x) / 7.8f, ey2 = (py - 175) / 3.4f;
+            const bool edge = body ? ex2 * ex2 + ey2 * ey2 > 1 : (px < x - 14 || fabsf(py - 175) > (x - 7 - px) * 0.8f - 1.2f);
+            const bool eye = fabsf(px - (x + 5)) < 0.8f && fabsf(py - 174) < 0.8f;
+            if (!eye && (edge || ((int)lroundf(py) % 2 == 0)))
                 c.gfx.drawPixel(sx, y, InkHUD::BLACK);
         }
-    c.gfx.drawPixel(c.sx(x + 4), c.sy(173), InkHUD::WHITE); // Eye
-    const float tail[3][2] = {{x - 5, 174}, {x - 11, 169}, {x - 11, 179}};
-    c.fill(tail, 3);
-    static const uint8_t trail[][2] = {{14, 177}, {17, 180}, {20, 183}, {22, 186}};
-    for (const auto &t : trail)
-        c.gfx.drawPixel(c.sx(x - t[0]), c.sy(t[1]), InkHUD::BLACK);
-    c.line(x - 28, 189, x - 16, 189); // Splash
-    c.line(x - 25, 187, x - 26, 185);
-    c.line(x - 19, 187, x - 18, 185);
+    }
+    // Ripples where it left the water, in the lake's own line style
+    c.line(x - 26, 184, x - 10, 184);
+    c.line(x - 22, 188, x - 14, 188);
 }
 
 void drawShootingStar(const EggCanvas &c, float x, float y)
 {
-    c.line(x, y, x - 34, y - 13);
-    c.line(x - 1, y - 1, x - 22, y - 9);
-    c.line(x - 4, y, x + 4, y);
-    c.line(x, y - 4, x, y + 4);
+    // Falling down and to the right: a tapering streak behind a bright four-point head
+    const float dx = 0.93f, dy = 0.37f, px = -dy, py = dx;
+    const float streak[3][2] = {{x - dx * 44, y - dy * 44}, {x + px * 2, y + py * 2}, {x - px * 2, y - py * 2}};
+    c.fill(streak, 3);
+    for (int8_t side = -1; side <= 1; side += 2) // Thin speed lines either side, in dashes
+        for (uint8_t i = 0; i < 3; i++) {
+            const float o = side * 5.0f, t0 = 10 + i * 10, t1 = t0 + 6;
+            c.line(x - dx * t0 + px * o, y - dy * t0 + py * o, x - dx * t1 + px * o, y - dy * t1 + py * o);
+        }
+    c.clear(x - 3, y - 3, x + 3, y + 3);
+    const float tall[4][2] = {{x, y - 7}, {x + 1.6f, y}, {x, y + 7}, {x - 1.6f, y}};
+    const float wide[4][2] = {{x - 7, y}, {x, y - 1.6f}, {x + 7, y}, {x, y + 1.6f}};
+    const float core[4][2] = {{x, y - 3}, {x + 3, y}, {x, y + 3}, {x - 3, y}};
+    c.fill(tall, 4);
+    c.fill(wide, 4);
+    c.fill(core, 4);
 }
 
 void drawEggs(const EggCanvas &c, const Sky &sky, int16_t minutesOfDay)
@@ -196,8 +213,8 @@ void drawEggs(const EggCanvas &c, const Sky &sky, int16_t minutesOfDay)
         drawShootingStar(c, skyX + 20, 36 + (h >> 16) % 30);
     if ((h >> 12) % 4 == 0) {
         float fishX = 40 + (h >> 4) % 140;
-        if (boat && fishX > boatX - 24 && fishX < boatX + 44) // Not on top of the boat
-            fishX = boatX < 100 ? boatX + 60 : boatX - 30;
+        if (boat && fishX > boatX - 26 && fishX < boatX + 48) // Not on top of the boat
+            fishX = boatX < 100 ? boatX + 60 : boatX - 32;
         drawFish(c, fishX);
     }
 }
