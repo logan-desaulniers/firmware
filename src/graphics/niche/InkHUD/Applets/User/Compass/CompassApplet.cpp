@@ -122,8 +122,8 @@ void InkHUD::CompassApplet::onRender(bool full)
     drawnDistance = s.distanceM;
 
     const int16_t lineH = fontSmall.lineHeight();
-    const int16_t radius = min(width(), (uint16_t)(height() - 2 * lineH - 6)) / 2 - 2;
-    const int16_t cx = X(0.5), cy = lineH + 3 + radius + 2;
+    const int16_t radius = min(width(), (uint16_t)(height() - 2 * lineH - 12)) / 2 - 2;
+    const int16_t cx = X(0.5), cy = lineH + 6 + radius;
 
     drawCompassDial(*this, cx, cy, radius, s.heading, s.bearing);
 
