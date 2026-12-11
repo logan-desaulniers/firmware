@@ -5,6 +5,7 @@
 #include "./PictureImage.h"
 
 #include "RTC.h"
+#include "graphics/niche/InkHUD/Applets/User/BigClock/BigClockApplet.h"
 #include <math.h>
 
 using namespace NicheGraphics;
@@ -95,6 +96,112 @@ bool skyInk(const Sky &sky, float x, float y)
     return d2 > 28 * 28 && starAt(x, y);
 }
 
+// Small surprises that come and go with each 15-minute redraw: a sailboat and gulls by day,
+// a shooting star by night, now and then a fish jumping in the lake. Coordinates are the picture's 200 x 200.
+struct EggCanvas {
+    GFX &gfx;
+    int16_t left, top;
+    uint32_t w, h;
+    int16_t sx(float x) const { return left + (int16_t)lroundf(x * w / 200); }
+    int16_t sy(float y) const { return top + (int16_t)lroundf(y * h / 200); }
+    void line(float x0, float y0, float x1, float y1) const { gfx.drawLine(sx(x0), sy(y0), sx(x1), sy(y1), InkHUD::BLACK); }
+    void clear(float x0, float y0, float x1, float y1) const
+    {
+        for (int16_t y = sy(y0); y <= sy(y1); y++)
+            gfx.drawLine(sx(x0), y, sx(x1), y, InkHUD::WHITE);
+    }
+    void fill(const float (*pts)[2], uint8_t n) const
+    {
+        int16_t p[4][2];
+        for (uint8_t i = 0; i < n; i++) {
+            p[i][0] = sx(pts[i][0]);
+            p[i][1] = sy(pts[i][1]);
+        }
+        InkHUD::fillConvexPolygon(gfx, p, n);
+    }
+};
+
+void drawSailboat(const EggCanvas &c, float x)
+{
+    c.clear(x - 11, 170, x + 13, 191);
+    const float hull[4][2] = {{x - 10, 185}, {x + 12, 185}, {x + 9, 189}, {x - 7, 189}};
+    const float sail[3][2] = {{x + 1, 171}, {x + 1, 184}, {x + 10, 184}};
+    c.fill(hull, 4);
+    c.fill(sail, 3);
+    c.line(x, 170, x, 185);
+    c.line(x - 1, 174, x - 7, 184); // Jib, outlined
+    c.line(x - 7, 184, x - 1, 184);
+    c.line(x - 14, 192, x + 16, 192); // Its own ripple
+}
+
+void drawGull(const EggCanvas &c, float x, float y)
+{
+    for (uint8_t t = 0; t < 2; t++) {
+        c.line(x - 6, y - 1 + t, x - 3, y - 3 + t);
+        c.line(x - 3, y - 3 + t, x, y + t);
+        c.line(x, y + t, x + 3, y - 3 + t);
+        c.line(x + 3, y - 3 + t, x + 6, y - 1 + t);
+    }
+}
+
+void drawFish(const EggCanvas &c, float x)
+{
+    // Mid-leap, with a dotted arc back to its splash
+    c.clear(x - 28, 169, x + 10, 190);
+    for (int16_t y = c.sy(170); y <= c.sy(178); y++)
+        for (int16_t sx = c.sx(x - 7); sx <= c.sx(x + 7); sx++) {
+            const float ex = ((sx - c.left) * 200.0f / c.w - x) / 7, ey = ((y - c.top) * 200.0f / c.h - 174) / 3.6f;
+            if (ex * ex + ey * ey <= 1)
+                c.gfx.drawPixel(sx, y, InkHUD::BLACK);
+        }
+    c.gfx.drawPixel(c.sx(x + 4), c.sy(173), InkHUD::WHITE); // Eye
+    const float tail[3][2] = {{x - 5, 174}, {x - 11, 169}, {x - 11, 179}};
+    c.fill(tail, 3);
+    static const uint8_t trail[][2] = {{14, 177}, {17, 180}, {20, 183}, {22, 186}};
+    for (const auto &t : trail)
+        c.gfx.drawPixel(c.sx(x - t[0]), c.sy(t[1]), InkHUD::BLACK);
+    c.line(x - 28, 189, x - 16, 189); // Splash
+    c.line(x - 25, 187, x - 26, 185);
+    c.line(x - 19, 187, x - 18, 185);
+}
+
+void drawShootingStar(const EggCanvas &c, float x, float y)
+{
+    c.line(x, y, x - 34, y - 13);
+    c.line(x - 1, y - 1, x - 22, y - 9);
+    c.line(x - 4, y, x + 4, y);
+    c.line(x, y - 4, x, y + 4);
+}
+
+void drawEggs(const EggCanvas &c, const Sky &sky, int16_t minutesOfDay)
+{
+    // Which surprises show changes with each 15-minute slot, the same way every day
+    const uint32_t slot = minutesOfDay / 15;
+    const uint32_t h = (slot + 1) * 2654435761UL;
+    const bool skyLeft = sky.cx > 100; // Keep sky surprises clear of the sun or moon
+    const float skyX = skyLeft ? 30 + (h >> 8) % 40 : 120 + (h >> 8) % 50;
+
+    const bool boat = sky.day && (h >> 28) % 4 != 0;
+    const float boatX = 20 + (minutesOfDay - 6 * 60) * 150 / (12 * 60); // Drifts across the lake through the day
+    if (boat)
+        drawSailboat(c, boatX);
+    if (sky.day && (h >> 24) % 2) {
+        const float y = 28 + (h >> 16) % 40;
+        drawGull(c, skyX, y);
+        drawGull(c, skyX + 14, y + 8);
+        if ((h >> 20) % 2)
+            drawGull(c, skyX + 6, y + 18);
+    }
+    if (!sky.day && (h >> 24) % 3 == 0)
+        drawShootingStar(c, skyX + 20, 36 + (h >> 16) % 30);
+    if ((h >> 12) % 4 == 0) {
+        float fishX = 40 + (h >> 4) % 140;
+        if (boat && fishX > boatX - 24 && fishX < boatX + 44) // Not on top of the boat
+            fishX = boatX < 100 ? boatX + 60 : boatX - 30;
+        drawFish(c, fishX);
+    }
+}
+
 } // namespace
 
 void InkHUD::drawPicture(GFX &gfx, int16_t left, int16_t top, uint16_t regionW, uint16_t regionH, int16_t minutesOfDay)
@@ -126,6 +233,9 @@ void InkHUD::drawPicture(GFX &gfx, int16_t left, int16_t top, uint16_t regionW, 
                 gfx.drawPixel(offsetX + x, offsetY + y, BLACK);
         }
     }
+
+    if (minutesOfDay >= 0)
+        drawEggs({gfx, offsetX, offsetY, drawW, drawH}, sky, minutesOfDay);
 }
 
 #endif

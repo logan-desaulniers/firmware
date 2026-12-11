@@ -13,12 +13,14 @@
 #include "graphics/niche/InkHUD/Applets/User/AllMessage/AllMessageApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/BigClock/AnalogClockApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/BigClock/BigClockApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/Compass/CompassApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/DM/DMApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/FavoritesMap/FavoritesMapApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Heard/HeardApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Picture/PictureApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Positions/PositionsApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/RecentsList/RecentsListApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/Satellites/SatellitesApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/ThreadedMessage/ThreadedMessageApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Waypoints/WaypointListApplet.h"
 
@@ -89,6 +91,9 @@ void setupNicheGraphics()
     inkhud->addApplet("Picture", new InkHUD::PictureApplet, true);                    // Activated
     inkhud->addApplet("Big Clock", new InkHUD::BigClockApplet, true);                 // Activated
     inkhud->addApplet("Analog Clock", new InkHUD::AnalogClockApplet, true);           // Activated
+    inkhud->addApplet("Compass", new InkHUD::CompassApplet, true);                    // Activated
+    inkhud->addApplet("Compass Help", new InkHUD::CompassHelpApplet, true);           // Activated
+    inkhud->addApplet("Satellites", new InkHUD::SatellitesApplet, true);              // Activated
 
     // Start running InkHUD
     inkhud->begin();
