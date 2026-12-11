@@ -223,6 +223,8 @@ InkHUD::MenuApplet::MenuApplet() : concurrency::OSThread("MenuApplet")
 
 void InkHUD::MenuApplet::onForeground()
 {
+    memcpy(&settingsAtOpen, settings, sizeof(settingsAtOpen));
+
     // We do need this before we render, but we can optimize by just calculating it once now
     systemInfoPanelHeight = getSystemInfoPanelHeight();
 
@@ -264,6 +266,10 @@ void InkHUD::MenuApplet::onForeground()
 
 void InkHUD::MenuApplet::onBackground()
 {
+    // Otherwise menu changes are only saved at shutdown or reboot, and lost if power is cut
+    if (memcmp(&settingsAtOpen, settings, sizeof(settingsAtOpen)) != 0)
+        inkhud->persistence->saveSettings();
+
     // Discard any data we generated while selecting a canned message
     // Frees heap mem
     freeCannedMessageResources();

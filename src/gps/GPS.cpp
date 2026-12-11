@@ -2460,6 +2460,10 @@ bool GPS::lookForLocation()
     fixType = atoi(gsafixtype.value()); // will set to zero if no data
 #endif
 
+    // Satellites in use, kept current while still searching so status screens can show progress
+    if (reader.satellites.isUpdated())
+        p.sats_in_view = reader.satellites.value();
+
     // check if GPS has an acceptable lock
     if (!hasLock())
         return false;

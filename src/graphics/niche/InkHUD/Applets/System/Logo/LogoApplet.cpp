@@ -4,6 +4,10 @@
 
 #include "mesh/NodeDB.h"
 
+#ifdef INKHUD_CUSTOM_PICTURE
+#include "graphics/niche/InkHUD/Applets/User/Picture/PictureApplet.h"
+#endif
+
 using namespace NicheGraphics;
 
 InkHUD::LogoApplet::LogoApplet() : concurrency::OSThread("LogoApplet")
@@ -25,6 +29,10 @@ InkHUD::LogoApplet::LogoApplet() : concurrency::OSThread("LogoApplet")
         textRight = "";
         textTitle = xstr(APP_VERSION_SHORT);
     }
+
+#ifdef INKHUD_CUSTOM_PICTURE
+    showPicture = true; // Boot screen
+#endif
 
     bringToForeground();
     // This is then drawn with a FULL refresh by Renderer::begin
@@ -51,6 +59,13 @@ void InkHUD::LogoApplet::onRender(bool full)
         fillScreen(BLACK);
         setTextColor(WHITE);
     }
+
+#ifdef INKHUD_CUSTOM_PICTURE
+    if (showPicture && !inverted) {
+        drawPicture(*this, 0, 0, width(), height(), pictureMinutesOfDay());
+        return;
+    }
+#endif
 
 #ifdef USERPREFS_OEM_IMAGE_DATA // Custom boot screen, if defined in userPrefs.jsonc
 
@@ -126,6 +141,9 @@ void InkHUD::LogoApplet::onBackground()
 // Begin displaying the screen which is shown at shutdown
 void InkHUD::LogoApplet::onShutdown()
 {
+#ifdef INKHUD_CUSTOM_PICTURE
+    showPicture = false;
+#endif
     bringToForeground();
 
     textLeft = "";
@@ -151,12 +169,18 @@ void InkHUD::LogoApplet::onShutdown()
     textRight = "";
     textTitle = parseShortName(ourNode);
     fontTitle = fontMedium;
+#ifdef INKHUD_CUSTOM_PICTURE
+    showPicture = true; // Powered-off screen: e-ink keeps the picture with no power
+#endif
 
     // This is then drawn by InkHUD::Events::onShutdown, with a blocking FULL update, after InkHUD's flash write is complete
 }
 
 void InkHUD::LogoApplet::onApplyingChanges()
 {
+#ifdef INKHUD_CUSTOM_PICTURE
+    showPicture = false;
+#endif
     bringToForeground();
 
     textLeft = "";
@@ -169,6 +193,9 @@ void InkHUD::LogoApplet::onApplyingChanges()
 
 void InkHUD::LogoApplet::onReboot()
 {
+#ifdef INKHUD_CUSTOM_PICTURE
+    showPicture = false;
+#endif
     bringToForeground();
 
     textLeft = "";

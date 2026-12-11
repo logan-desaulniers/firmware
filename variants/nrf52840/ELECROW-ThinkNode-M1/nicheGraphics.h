@@ -7,14 +7,20 @@
 // InkHUD-specific components
 // ---------------------------
 #include "graphics/niche/InkHUD/InkHUD.h"
+#include "graphics/niche/InkHUD/SystemApplet.h"
 
 // Applets
 #include "graphics/niche/InkHUD/Applets/User/AllMessage/AllMessageApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/BigClock/AnalogClockApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/BigClock/BigClockApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/Compass/CompassApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/DM/DMApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/FavoritesMap/FavoritesMapApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Heard/HeardApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/Picture/PictureApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Positions/PositionsApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/RecentsList/RecentsListApplet.h"
+#include "graphics/niche/InkHUD/Applets/User/Satellites/SatellitesApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/ThreadedMessage/ThreadedMessageApplet.h"
 #include "graphics/niche/InkHUD/Applets/User/Waypoints/WaypointListApplet.h"
 
@@ -67,9 +73,9 @@ void setupNicheGraphics()
     inkhud->persistence->settings.optionalFeatures.batteryIcon = true; // Device definitely has a battery
 
     // Setup backlight controller
-    // Note: button is attached further down
     Drivers::LatchingBacklight *backlight = Drivers::LatchingBacklight::getInstance();
     backlight->setPin(PIN_EINK_EN);
+    backlight->latch(); // Power up lit like BaseUI; the brightness knob dims the light in hardware
 
     // Pick applets
     // Note: order of applets determines priority of "auto-show" feature
@@ -82,6 +88,12 @@ void setupNicheGraphics()
     inkhud->addApplet("Recents List", new InkHUD::RecentsListApplet);                 // -
     inkhud->addApplet("Heard", new InkHUD::HeardApplet, true, false, 0);              // Activated, no autoshow, default on tile 0
     inkhud->addApplet("Favorites Map", new InkHUD::FavoritesMapApplet, false, false); // -
+    inkhud->addApplet("Picture", new InkHUD::PictureApplet, true);                    // Activated
+    inkhud->addApplet("Big Clock", new InkHUD::BigClockApplet, true);                 // Activated
+    inkhud->addApplet("Analog Clock", new InkHUD::AnalogClockApplet, true);           // Activated
+    inkhud->addApplet("Compass", new InkHUD::CompassApplet, true);                    // Activated
+    inkhud->addApplet("Compass Help", new InkHUD::CompassHelpApplet, true);           // Activated
+    inkhud->addApplet("Satellites", new InkHUD::SatellitesApplet, true);              // Activated
 
     // Start running InkHUD
     inkhud->begin();
@@ -102,17 +114,17 @@ void setupNicheGraphics()
 
     // #1: Aux Button
     // Labeled "Function Button" by manual
-    // Todo: additional features
+    // Previous page, or up in menus. The frontlight stays on; the top dial sets its brightness in hardware.
     buttons->setWiring(1, PIN_BUTTON1);
-    buttons->setTiming(1, 50, 500); // 500ms before latch
-    buttons->setHandlerDown(1, [backlight]() { backlight->peek(); });
-    buttons->setHandlerLongPress(1, [backlight]() {
-        backlight->latch();
-        playBoop();
-    });
-    buttons->setHandlerShortPress(1, [backlight]() {
-        backlight->off();
-        playChirp();
+    buttons->setTiming(1, 50, 500);
+    buttons->setHandlerShortPress(1, [inkhud]() {
+        for (const InkHUD::SystemApplet *sa : inkhud->systemApplets) {
+            if (sa->handleInput) {
+                inkhud->touchNavUp();
+                return;
+            }
+        }
+        inkhud->prevApplet();
     });
 
     // Begin handling button events

@@ -147,6 +147,12 @@ class GPS : private concurrency::OSThread
     /// Return true if we are connected to a GPS
     bool isConnected() const { return hasGPS; }
 
+    /// True once the GPS has given us a time from satellites this power cycle; a first sign of reception
+    bool hasSatelliteTime() const { return gotTime; }
+
+    /// Bytes read from the GPS UART so far, wrapping; a changing value means the chip is talking
+    uint32_t bytesReceived() const { return nmeaByteCount; }
+
     bool isPowerSaving() const { return config.position.gps_mode != meshtastic_Config_PositionConfig_GpsMode_ENABLED; }
 
     // Empty the input buffer as quickly as possible
